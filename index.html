@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="sr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porodična Kupovina</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Sakrivanje skrolbara na horizontalnim čipovima */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalIn 0.16s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- GORNJI BAR (HEADER) -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Naslov i brojač -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+          🛒
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">
+            Porodična Kupovina
+          </h1>
+          <p id="headerStats" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+            11 kategorija • 114 proizvoda
+          </p>
+        </div>
+      </div>
+
+      <!-- Pretraga -->
+      <div class="relative flex-1 min-w-[200px] max-w-md order-3 md:order-2 w-full md:w-auto">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Pretraži proizvode..."
+          class="w-full pl-9 pr-9 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+        />
+        <button
+          id="btnClearSearch"
+          type="button"
+          title="Obriši pretragu"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold flex items-center justify-center hover:bg-slate-400 dark:hover:bg-slate-600 transition"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Akcije u zaglavlju -->
+      <div class="flex items-center gap-2 order-2 md:order-3 shrink-0">
+        <button
+          id="btnResetAll"
+          type="button"
+          title="Vrati početni spisak"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5"
+        >
+          <span>↺</span>
+          <span class="hidden sm:inline">Vrati početni spisak</span>
+        </button>
+        <button
+          id="btnThemeToggle"
+          type="button"
+          title="Promeni svetlu / tamnu temu"
+          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-base transition"
+        >
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GLAVNI SADRŽAJ (Dve kolone na desktopu, tabovi na telefonu) -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 pb-24 md:pb-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+
+    <!-- LEVA KOLONA: KATALOG -->
+    <section id="catalogPanel" class="md:col-span-7 lg:col-span-8 flex flex-col gap-4">
+
+      <!-- Kartica za kategorije i potkategorije -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <!-- Glavne kategorije -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Glavne kategorije
+            </span>
+            <button
+              id="btnAddCategory"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 text-xs font-semibold transition"
+            >
+              + Kategorija
+            </button>
+          </div>
+          <div id="mainCategoriesList" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 md:flex-wrap">
+            <!-- Dinamički renderovano -->
+          </div>
+        </div>
+
+        <!-- Potkategorije i osobe -->
+        <div id="subCategoriesSection" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="subCategoriesHeading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Potkategorije / Osobe
+            </span>
+            <button
+              id="btnAddSubCategory"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 text-xs font-semibold transition"
+            >
+              + Potkategorija / Osoba
+            </button>
+          </div>
+          <div id="subCategoriesList" class="flex flex-wrap gap-2">
+            <!-- Dinamički renderovano -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Zaglavlje kataloga proizvoda -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div>
+          <h2 id="catalogTitle" class="text-base sm:text-lg font-bold leading-tight">
+            Svi proizvodi
+          </h2>
+          <p id="catalogCount" class="text-xs text-slate-500 dark:text-slate-400">
+            Prikazano 114 proizvoda
+          </p>
+        </div>
+        <button
+          id="btnAddProduct"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5"
+        >
+          <span>+</span>
+          <span>Novi proizvod</span>
+        </button>
+      </div>
+
+      <!-- Mreža kartica proizvoda -->
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Dinamički renderovano -->
+      </div>
+    </section>
+
+    <!-- DESNA KOLONA: AKTIVNI SPISAK -->
+    <aside id="activeListPanel" class="hidden md:flex md:col-span-5 lg:col-span-4 flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm md:sticky md:top-[84px] md:max-h-[calc(100vh-104px)] overflow-hidden">
+      <!-- Zaglavlje aktivnog spiska -->
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold">Aktivni spisak</h2>
+            <span id="activeListBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              0
+            </span>
+          </div>
+          <p id="activeListProgressText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Kupljeno 0 od 0
+          </p>
+        </div>
+        <button
+          id="btnClearBought"
+          type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold transition disabled:opacity-40 disabled:pointer-events-none"
+        >
+          Očisti kupljeno
+        </button>
+      </div>
+
+      <!-- Sadržaj aktivnog spiska -->
+      <div id="activeListContent" class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Dinamički renderovano -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- DONJA NAVIGACIONA TRAKA ZA TELEFON (< 768px) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex gap-2">
+    <button
+      id="mobileTabCatalog"
+      type="button"
+      class="flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition"
+    >
+      <span>🗂️</span>
+      <span>Katalog</span>
+    </button>
+    <button
+      id="mobileTabList"
+      type="button"
+      class="flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition"
+    >
+      <span>✅</span>
+      <span>Aktivni spisak</span>
+      <span id="mobileListBadge" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
+        0
+      </span>
+    </button>
+  </nav>
+
+  <!-- MODAL: DODAJ / IZMENI PROIZVOD -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="animate-modal bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="productModalTitle" class="text-base font-bold">+ Novi proizvod</h3>
+        <button id="btnCloseProductModal" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <form id="productForm" class="p-5 space-y-4">
+        <div>
+          <label for="prodNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Naziv proizvoda *</label>
+          <input id="prodNameInput" type="text" required placeholder="npr. mleko, pasta za zube..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="prodQtyInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Količina (opciono)</label>
+          <input id="prodQtyInput" type="text" placeholder="npr. 6l, 1 kg, 2 kom..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="prodMainCatSelect" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Glavna kategorija *</label>
+          <select id="prodMainCatSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
+        </div>
+        <div>
+          <label for="prodSubCatSelect" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Potkategorija / Osoba</label>
+          <select id="prodSubCatSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button id="btnCancelProductModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition">Otkaži</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Sačuvaj</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DODAJ / IZMENI GLAVNU KATEGORIJU -->
+  <div id="categoryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="animate-modal bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="categoryModalTitle" class="text-base font-bold">+ Nova kategorija</h3>
+        <button id="btnCloseCategoryModal" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <form id="categoryForm" class="p-5 space-y-4">
+        <div>
+          <label for="catNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Naziv kategorije *</label>
+          <input id="catNameInput" type="text" required placeholder="npr. Kozmetika, Ljubimci..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="catIconInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ikonica (emoji)</label>
+          <input id="catIconInput" type="text" placeholder="npr. 📦, 🐶, 🧴" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button id="btnCancelCategoryModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition">Otkaži</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Sačuvaj</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DODAJ / IZMENI POTKATEGORIJU ILI OSOBU -->
+  <div id="subCategoryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="animate-modal bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="subCategoryModalTitle" class="text-base font-bold">+ Nova potkategorija / osoba</h3>
+        <button id="btnCloseSubCategoryModal" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <form id="subCategoryForm" class="p-5 space-y-4">
+        <div>
+          <label for="subNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Naziv *</label>
+          <input id="subNameInput" type="text" required placeholder="npr. Marko, Voće, Kafa..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="subKindSelect" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tip</label>
+            <select id="subKindSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="subcategory">Potkategorija</option>
+              <option value="person">Osoba</option>
+            </select>
+          </div>
+          <div>
+            <label for="subIconInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ikonica (emoji)</label>
+            <input id="subIconInput" type="text" placeholder="npr. 📂 ili 👤" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button id="btnCancelSubCategoryModal" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition">Otkaži</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Sačuvaj</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: POTVRDA AKCIJE (umesto native confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="animate-modal bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <div>
+        <h3 id="confirmModalTitle" class="text-base font-bold">Potvrda</h3>
+        <p id="confirmModalText" class="text-sm text-slate-600 dark:text-slate-300 mt-1.5"></p>
+      </div>
+      <div class="flex gap-2.5">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition">Otkaži</button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">Potvrdi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST OBAVEŠTENJE -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg transition"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'porodicna_kupovina_v2_final';
+      const THEME_KEY = 'porodicna_kupovina_tema';
+
+      // ============================================================
+      // POČETNI PODACI (10 glavnih kategorija, 14 potkategorija/osoba, 60 proizvoda)
+      // ============================================================
+      const defaultData = {
+        categories: [
+  {
+    "id": "cat_higijena_kupatilo",
+    "name": "Higijena / kupatilo",
+    "icon": "🧼"
+  },
+  {
+    "id": "cat_hemija_hodnik",
+    "name": "Hemija / hodnik",
+    "icon": "🧹"
+  },
+  {
+    "id": "cat_oprema_kuhinja",
+    "name": "Oprema / kuhinja",
+    "icon": "🧽"
+  },
+  {
+    "id": "cat_namirnice_slane",
+    "name": "Namirnice slane",
+    "icon": "🍝"
+  },
+  {
+    "id": "cat_namirnice_slatke",
+    "name": "Namirnice slatke",
+    "icon": "🍬"
+  },
+  {
+    "id": "cat_slatkisi",
+    "name": "Slatkiši",
+    "icon": "🍫"
+  },
+  {
+    "id": "cat_slanisi",
+    "name": "Slaniši",
+    "icon": "🥨"
+  },
+  {
+    "id": "cat_namirnice_frizider",
+    "name": "Namirnice frižider",
+    "icon": "❄️"
+  },
+  {
+    "id": "cat_namirnice_zamrzivac",
+    "name": "Namirnice zamrzivač",
+    "icon": "🧊"
+  },
+  {
+    "id": "cat_pice",
+    "name": "Piće",
+    "icon": "🥤"
+  },
+  {
+    "id": "cat_pekara",
+    "name": "Pekara",
+    "icon": "🥖"
+  }
+],
+        subCategories: [
+  {
+    "parentId": "cat_higijena_kupatilo",
+    "id": "person_iskra",
+    "name": "Iskra",
+    "kind": "person",
+    "icon": "🩷"
+  },
+  {
+    "parentId": "cat_higijena_kupatilo",
+    "id": "person_dunja",
+    "name": "Dunja",
+    "kind": "person",
+    "icon": "❤️"
+  },
+  {
+    "parentId": "cat_higijena_kupatilo",
+    "id": "person_boba",
+    "name": "Boba",
+    "kind": "person",
+    "icon": "💙"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_testenina",
+    "name": "Testenina",
+    "kind": "subcategory",
+    "icon": "🍝"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_voce",
+    "name": "Voće",
+    "kind": "subcategory",
+    "icon": "🍎"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_povrce",
+    "name": "Povrće",
+    "kind": "subcategory",
+    "icon": "🥕"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_kafa",
+    "name": "Kafa",
+    "kind": "subcategory",
+    "icon": "☕"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_caj",
+    "name": "Čaj",
+    "kind": "subcategory",
+    "icon": "🍵"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_zacini",
+    "name": "Začini",
+    "kind": "subcategory",
+    "icon": "🧂"
+  },
+  {
+    "parentId": "cat_namirnice_slane",
+    "id": "sub_slane_ostalo",
+    "name": "Ostalo",
+    "kind": "subcategory",
+    "icon": "📦"
+  },
+  {
+    "parentId": "cat_namirnice_frizider",
+    "id": "sub_suhomesnato",
+    "name": "Suhomesnato",
+    "kind": "subcategory",
+    "icon": "🥓"
+  },
+  {
+    "parentId": "cat_namirnice_frizider",
+    "id": "sub_meso",
+    "name": "Meso",
+    "kind": "subcategory",
+    "icon": "🥩"
+  },
+  {
+    "parentId": "cat_namirnice_frizider",
+    "id": "sub_frizider_ostalo",
+    "name": "Ostalo",
+    "kind": "subcategory",
+    "icon": "📦"
+  },
+  {
+    "parentId": "cat_pice",
+    "id": "sub_voda",
+    "name": "Voda",
+    "kind": "subcategory",
+    "icon": "💧"
+  },
+  {
+    "parentId": "cat_pice",
+    "id": "sub_sok",
+    "name": "Sok",
+    "kind": "subcategory",
+    "icon": "🧃"
+  },
+  {
+    "parentId": "cat_pice",
+    "id": "sub_pivo",
+    "name": "Pivo",
+    "kind": "subcategory",
+    "icon": "🍺"
+  }
+],
+        products: [
+  {
+    "id": "prod_001",
+    "name": "pasta za zube",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_iskra",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_002",
+    "name": "kupka",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_iskra",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_003",
+    "name": "sampon",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_iskra",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_004",
+    "name": "dezodorans",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_iskra",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_005",
+    "name": "parfem",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_iskra",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_006",
+    "name": "pasta za zube",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_007",
+    "name": "kupka",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_008",
+    "name": "sampon",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_009",
+    "name": "dezodorans",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_010",
+    "name": "parfem",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_011",
+    "name": "ulosci",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_012",
+    "name": "vata",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_dunja",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_013",
+    "name": "kupka",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_014",
+    "name": "sampon",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_015",
+    "name": "pena za brijanje",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_016",
+    "name": "balzam",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_017",
+    "name": "dezodorans",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_018",
+    "name": "parfem",
+    "mainCategoryId": "cat_higijena_kupatilo",
+    "subCategoryId": "person_boba",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_019",
+    "name": "tečni sapun",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_020",
+    "name": "deterdžent za suđe",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_021",
+    "name": "tablete za sudomašinu",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_022",
+    "name": "sjaj",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_023",
+    "name": "sanitar",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_024",
+    "name": "cevolin",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_025",
+    "name": "prašak za veš",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_026",
+    "name": "alkohol",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_027",
+    "name": "toalet papir",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_028",
+    "name": "ubrus",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_029",
+    "name": "salvete",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_030",
+    "name": "papirne maramice",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_031",
+    "name": "vlažne maramice",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_032",
+    "name": "maramice za naočare",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_033",
+    "name": "kese za smeće",
+    "mainCategoryId": "cat_hemija_hodnik",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_034",
+    "name": "kese 1 kg",
+    "mainCategoryId": "cat_oprema_kuhinja",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_035",
+    "name": "kese 5 kg",
+    "mainCategoryId": "cat_oprema_kuhinja",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_036",
+    "name": "alu folija",
+    "mainCategoryId": "cat_oprema_kuhinja",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_037",
+    "name": "papir za pečenje",
+    "mainCategoryId": "cat_oprema_kuhinja",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_038",
+    "name": "špagete",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_testenina",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_039",
+    "name": "makarone",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_testenina",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_040",
+    "name": "banane",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_voce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_041",
+    "name": "jabuka",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_voce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_042",
+    "name": "limun",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_voce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_043",
+    "name": "luk",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_044",
+    "name": "šargarepa",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_045",
+    "name": "krompir",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_046",
+    "name": "tikvice",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_047",
+    "name": "kupus",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_048",
+    "name": "paprika",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_049",
+    "name": "pasulj",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_050",
+    "name": "salata gotova",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_051",
+    "name": "krastavac",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_052",
+    "name": "paradajz",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_povrce",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_053",
+    "name": "lavazza",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_kafa",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_054",
+    "name": "nes",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_kafa",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_055",
+    "name": "grand",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_kafa",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_056",
+    "name": "kamilica",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_caj",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_057",
+    "name": "kopriva",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_caj",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_058",
+    "name": "kantarion",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_caj",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_059",
+    "name": "so",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_zacini",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_060",
+    "name": "brašno",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_zacini",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_061",
+    "name": "prašak za pecivo",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_zacini",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_062",
+    "name": "vanilin šećer",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_zacini",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_063",
+    "name": "kockica supe",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_zacini",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_064",
+    "name": "supa Aleva kokošija",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_065",
+    "name": "supa posna",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_066",
+    "name": "ulje",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_067",
+    "name": "karbonare",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_068",
+    "name": "pirinač",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_069",
+    "name": "sardina sa limunom",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_070",
+    "name": "tunjevina komadići",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_071",
+    "name": "kvasac kockica",
+    "mainCategoryId": "cat_namirnice_slane",
+    "subCategoryId": "sub_slane_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_072",
+    "name": "šećer",
+    "mainCategoryId": "cat_namirnice_slatke",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_073",
+    "name": "vanilin šećer",
+    "mainCategoryId": "cat_namirnice_slatke",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_074",
+    "name": "plazma",
+    "mainCategoryId": "cat_slatkisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_075",
+    "name": "plazma mlevena",
+    "mainCategoryId": "cat_slatkisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_076",
+    "name": "nutela",
+    "mainCategoryId": "cat_slatkisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_077",
+    "name": "griz",
+    "mainCategoryId": "cat_slatkisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_078",
+    "name": "smoki",
+    "mainCategoryId": "cat_slanisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_079",
+    "name": "štapići",
+    "mainCategoryId": "cat_slanisi",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_080",
+    "name": "budimska Neoplanta",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_suhomesnato",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_081",
+    "name": "gauda",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_suhomesnato",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_082",
+    "name": "kuvana šunka Juhor",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_suhomesnato",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_083",
+    "name": "pileći file",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_meso",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_084",
+    "name": "ćureće mleveno",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_meso",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_085",
+    "name": "teletina mleveno",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_meso",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_086",
+    "name": "pileći batak",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_meso",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_087",
+    "name": "jaja",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_088",
+    "name": "mleko",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_089",
+    "name": "mleko sojino",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_090",
+    "name": "kiselo mleko",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_091",
+    "name": "jogurt",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_092",
+    "name": "pavlaka",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_093",
+    "name": "sirko",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_094",
+    "name": "sitan sir",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_095",
+    "name": "feta šabačka",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_096",
+    "name": "zdenka",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_097",
+    "name": "majonez",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_098",
+    "name": "kecap",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_099",
+    "name": "pavlaka za kuvanje",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_100",
+    "name": "kore za pitu",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_101",
+    "name": "džem kajsija",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_102",
+    "name": "virsle Wudi",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_103",
+    "name": "pašteta Argeta",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_104",
+    "name": "pašteta Neoplanta",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_105",
+    "name": "kupus listovi",
+    "mainCategoryId": "cat_namirnice_frizider",
+    "subCategoryId": "sub_frizider_ostalo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_106",
+    "name": "grašak",
+    "mainCategoryId": "cat_namirnice_zamrzivac",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_107",
+    "name": "boranija",
+    "mainCategoryId": "cat_namirnice_zamrzivac",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_108",
+    "name": "blitva",
+    "mainCategoryId": "cat_namirnice_zamrzivac",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_109",
+    "name": "spanac",
+    "mainCategoryId": "cat_namirnice_zamrzivac",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_110",
+    "name": "voda",
+    "mainCategoryId": "cat_pice",
+    "subCategoryId": "sub_voda",
+    "qtyText": "6l",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_111",
+    "name": "breskva",
+    "mainCategoryId": "cat_pice",
+    "subCategoryId": "sub_sok",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_112",
+    "name": "cedevita",
+    "mainCategoryId": "cat_pice",
+    "subCategoryId": "sub_sok",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_113",
+    "name": "cronenburg",
+    "mainCategoryId": "cat_pice",
+    "subCategoryId": "sub_pivo",
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  },
+  {
+    "id": "prod_114",
+    "name": "hleb",
+    "mainCategoryId": "cat_pekara",
+    "subCategoryId": null,
+    "qtyText": "",
+    "isOnList": false,
+    "isBought": false
+  }
+],
+      };
+
+      // ============================================================
+      // STANJE APLIKACIJE
+      // ============================================================
+      let state = {
+        categories: [],
+        subCategories: [],
+        products: [],
+      };
+      let selectedMainCat = 'all';
+      let selectedSubCat = 'all';
+      let searchQuery = '';
+      let mobileTab = 'catalog'; // 'catalog' | 'list'
+
+      let editingProductId = null;
+      let editingCategoryId = null;
+      let editingSubCategoryId = null;
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      // ============================================================
+      // POMOĆNE FUNKCIJE
+      // ============================================================
+      const cloneDefaults = () => ({
+        categories: defaultData.categories.map((c) => ({ ...c })),
+        subCategories: defaultData.subCategories.map((s) => ({ ...s })),
+        products: defaultData.products.map((p) => ({ ...p })),
+      });
+
+      const getCat = (id) => state.categories.find((c) => c.id === id) || null;
+      const getSubCat = (id) => state.subCategories.find((s) => s.id === id) || null;
+      const getSubCatsFor = (mainId) => state.subCategories.filter((s) => s.parentId === mainId);
+
+      const getPersonColorClass = (sub) => {
+        if (!sub || sub.kind !== 'person') return 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300';
+        const n = (sub.name || '').toLowerCase();
+        if (n.includes('iskra')) return 'bg-pink-100 text-pink-800 dark:bg-pink-950/70 dark:text-pink-300';
+        if (n.includes('dunja')) return 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300';
+        if (n.includes('boba')) return 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300';
+        return 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300';
+      };
+
+
+      const getPersonColorClass = (sub) => {
+        if (!sub || sub.kind !== 'person') return 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300';
+        const n = (sub.name || '').toLowerCase();
+        if (n.includes('iskra')) return 'bg-pink-100 text-pink-800 dark:bg-pink-950/70 dark:text-pink-300';
+        if (n.includes('dunja')) return 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300';
+        if (n.includes('boba')) return 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300';
+        return 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300';
+      };
+
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              Array.isArray(parsed.categories) &&
+              parsed.categories.length > 0 &&
+              Array.isArray(parsed.products) &&
+              parsed.products.length > 0
+            ) {
+              state = {
+                categories: parsed.categories,
+                subCategories: Array.isArray(parsed.subCategories) ? parsed.subCategories : [],
+                products: parsed.products,
+              };
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Neuspešno učitavanje iz localStorage, koristim početne podatke.', err);
+        }
+        state = cloneDefaults();
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Neuspešno čuvanje u localStorage.', err);
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2200);
+      }
+
+      function openConfirm(title, text, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalText').textContent = text;
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // ============================================================
+      // TEMA (SVETLA / TAMNA)
+      // ============================================================
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        const html = document.documentElement;
+        const icon = document.getElementById('themeIcon');
+        if (saved === 'dark') {
+          html.classList.add('dark');
+          html.classList.remove('light');
+          icon.textContent = '☀️';
+        } else {
+          html.classList.remove('dark');
+          html.classList.add('light');
+          icon.textContent = '🌙';
+        }
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const icon = document.getElementById('themeIcon');
+        const isDark = html.classList.toggle('dark');
+        html.classList.toggle('light', !isDark);
+        icon.textContent = isDark ? '☀️' : '🌙';
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      // ============================================================
+      // MOBILNA NAVIGACIJA
+      // ============================================================
+      function applyMobileTab() {
+        const catalogPanel = document.getElementById('catalogPanel');
+        const activeListPanel = document.getElementById('activeListPanel');
+        const tabCatalog = document.getElementById('mobileTabCatalog');
+        const tabList = document.getElementById('mobileTabList');
+
+        if (mobileTab === 'catalog') {
+          catalogPanel.classList.remove('hidden');
+          activeListPanel.classList.add('hidden');
+          activeListPanel.classList.remove('flex');
+          tabCatalog.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-emerald-600 text-white shadow-sm';
+          tabList.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+        } else {
+          catalogPanel.classList.add('hidden');
+          activeListPanel.classList.remove('hidden');
+          activeListPanel.classList.add('flex');
+          tabList.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-emerald-600 text-white shadow-sm';
+          tabCatalog.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+        }
+      }
+
+      // ============================================================
+      // RENDEROVANJE: GLAVNE KATEGORIJE
+      // ============================================================
+      function renderMainCategories() {
+        const container = document.getElementById('mainCategoriesList');
+        container.innerHTML = '';
+
+        // Čip "Sve"
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        const isAll = selectedMainCat === 'all';
+        allBtn.className = `shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+          isAll
+            ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+            : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200'
+        }`;
+        const allIcon = document.createElement('span');
+        allIcon.textContent = '✨';
+        const allText = document.createElement('span');
+        allText.textContent = `Sve (${state.products.length})`;
+        allBtn.append(allIcon, allText);
+        allBtn.addEventListener('click', () => {
+          selectedMainCat = 'all';
+          selectedSubCat = 'all';
+          renderAll();
+        });
+        container.appendChild(allBtn);
+
+        // Čipovi za svaku glavnu kategoriju
+        state.categories.forEach((cat) => {
+          const isActive = selectedMainCat === cat.id;
+          const wrap = document.createElement('div');
+          wrap.className = `shrink-0 inline-flex items-center rounded-xl transition ${
+            isActive
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200'
+          }`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5';
+          const ico = document.createElement('span');
+          ico.textContent = cat.icon || '📦';
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = cat.name;
+          btn.append(ico, nameSpan);
+          btn.addEventListener('click', () => {
+            selectedMainCat = cat.id;
+            selectedSubCat = 'all';
+            renderAll();
+          });
+          wrap.appendChild(btn);
+
+          // Ikonice za izmenu i brisanje na aktivnoj kategoriji
+          if (isActive) {
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.title = 'Izmeni kategoriju';
+            editBtn.className = 'px-1.5 py-1 text-xs opacity-90 hover:opacity-100 transition';
+            editBtn.textContent = '✏️';
+            editBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openCategoryModal(cat.id);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Obriši kategoriju';
+            delBtn.className = 'pr-2.5 pl-1 py-1 text-xs opacity-90 hover:opacity-100 transition';
+            delBtn.textContent = '🗑️';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deleteCategory(cat.id);
+            });
+
+            wrap.append(editBtn, delBtn);
+          }
+
+          container.appendChild(wrap);
+        });
+      }
+
+      // ============================================================
+      // RENDEROVANJE: POTKATEGORIJE I OSOBE
+      // ============================================================
+      function renderSubCategories() {
+        const section = document.getElementById('subCategoriesSection');
+        const list = document.getElementById('subCategoriesList');
+        const heading = document.getElementById('subCategoriesHeading');
+
+        if (selectedMainCat === 'all') {
+          section.classList.add('hidden');
+          return;
+        }
+
+        const cat = getCat(selectedMainCat);
+        if (!cat) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        section.classList.remove('hidden');
+        const subs = getSubCatsFor(selectedMainCat);
+        heading.textContent = `${cat.name} — Potkategorije / Osobe`;
+        list.innerHTML = '';
+
+        // Čip "Sve"
+        const allSubBtn = document.createElement('button');
+        allSubBtn.type = 'button';
+        allSubBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          selectedSubCat === 'all'
+            ? 'bg-emerald-600 text-white shadow-sm'
+            : 'bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300'
+        }`;
+        allSubBtn.textContent = 'Sve';
+        allSubBtn.addEventListener('click', () => {
+          selectedSubCat = 'all';
+          renderAll();
+        });
+        list.appendChild(allSubBtn);
+
+        subs.forEach((sub) => {
+          const isActive = selectedSubCat === sub.id;
+          const wrap = document.createElement('div');
+          wrap.className = `inline-flex items-center rounded-lg transition ${
+            isActive
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200'
+          }`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5';
+          const ico = document.createElement('span');
+          ico.textContent = sub.icon || (sub.kind === 'person' ? '👤' : '📂');
+          const lbl = document.createElement('span');
+          lbl.textContent = sub.name;
+          btn.append(ico, lbl);
+          if (sub.kind === 'person' && !isActive) {
+            const dot = document.createElement('span');
+            const n = (sub.name || '').toLowerCase();
+            dot.className = 'w-2 h-2 rounded-full ' + (n.includes('iskra') ? 'bg-pink-500' : n.includes('dunja') ? 'bg-red-500' : n.includes('boba') ? 'bg-blue-500' : 'bg-purple-500');
+            btn.appendChild(dot);
+          }
+          btn.addEventListener('click', () => {
+            selectedSubCat = sub.id;
+            renderAll();
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = 'Izmeni';
+          editBtn.className = 'px-1 py-1 text-[11px] opacity-80 hover:opacity-100';
+          editBtn.textContent = '✏️';
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openSubCategoryModal(sub.id);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Obriši';
+          delBtn.className = 'pr-2 pl-0.5 py-1 text-[11px] opacity-80 hover:opacity-100';
+          delBtn.textContent = '🗑️';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSubCategory(sub.id);
+          });
+
+          wrap.append(btn, editBtn, delBtn);
+          list.appendChild(wrap);
+        });
+      }
+
+      // ============================================================
+      // RENDEROVANJE: KATALOG PROIZVODA
+      // ============================================================
+      function renderProducts() {
+        const grid = document.getElementById('productsGrid');
+        const titleEl = document.getElementById('catalogTitle');
+        const countEl = document.getElementById('catalogCount');
+
+        const query = searchQuery.trim().toLowerCase();
+        const filtered = state.products.filter((p) => {
+          if (selectedMainCat !== 'all' && p.mainCategoryId !== selectedMainCat) return false;
+          if (selectedSubCat !== 'all' && p.subCategoryId !== selectedSubCat) return false;
+          if (query) {
+            const cat = getCat(p.mainCategoryId);
+            const sub = p.subCategoryId ? getSubCat(p.subCategoryId) : null;
+            const hay = `${p.name} ${p.qtyText || ''} ${cat ? cat.name : ''} ${sub ? sub.name : ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        // Naslov
+        if (selectedMainCat === 'all') {
+          titleEl.textContent = 'Svi proizvodi';
+        } else {
+          const cat = getCat(selectedMainCat);
+          const sub = selectedSubCat !== 'all' ? getSubCat(selectedSubCat) : null;
+          titleEl.textContent = sub ? `${cat.icon} ${cat.name} → ${sub.name}` : `${cat.icon} ${cat.name}`;
+        }
+        countEl.textContent = `Prikazano ${filtered.length} proizvoda`;
+
+        grid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center';
+          empty.innerHTML = '<div class="text-3xl mb-2">🔍</div><p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Nema proizvoda za izabrani filter.</p>';
+          grid.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach((product) => {
+          const cat = getCat(product.mainCategoryId);
+          const sub = product.subCategoryId ? getSubCat(product.subCategoryId) : null;
+
+          const card = document.createElement('article');
+          card.className = `bg-white dark:bg-slate-900 rounded-2xl border p-3.5 shadow-sm flex flex-col justify-between gap-3 transition ${
+            product.isOnList
+              ? 'border-emerald-400/80 dark:border-emerald-600/80 ring-1 ring-emerald-500/20'
+              : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`;
+
+          // Gornji deo kartice: oznake + akcije
+          const top = document.createElement('div');
+          top.className = 'flex items-start justify-between gap-2';
+
+          const meta = document.createElement('div');
+          meta.className = 'flex flex-wrap items-center gap-1.5 min-w-0';
+
+          if (cat) {
+            const catBadge = document.createElement('span');
+            catBadge.className = 'px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+            catBadge.textContent = `${cat.icon || '📦'} ${cat.name}`;
+            meta.appendChild(catBadge);
+          }
+
+          if (sub) {
+            const subBadge = document.createElement('span');
+            subBadge.className = `px-2 py-0.5 rounded-lg text-[10px] font-semibold ${getPersonColorClass(sub)}`;
+            subBadge.textContent = `${sub.icon || ''} ${sub.name}`;
+            meta.appendChild(subBadge);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1 shrink-0';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = 'Izmeni proizvod';
+          editBtn.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-950 text-xs flex items-center justify-center transition';
+          editBtn.textContent = '✏️';
+          editBtn.addEventListener('click', () => openProductModal(product.id));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Obriši proizvod';
+          delBtn.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 dark:bg-slate-800 dark:hover:bg-rose-950 text-xs flex items-center justify-center transition';
+          delBtn.textContent = '🗑️';
+          delBtn.addEventListener('click', () => deleteProduct(product.id));
+
+          actions.append(editBtn, delBtn);
+          top.append(meta, actions);
+
+          // Srednji deo: naziv i količina
+          const body = document.createElement('div');
+          body.className = 'flex items-baseline justify-between gap-2';
+
+          const nameEl = document.createElement('h3');
+          nameEl.className = 'text-sm font-bold text-slate-900 dark:text-slate-100 capitalize leading-snug';
+          nameEl.textContent = product.name;
+          body.appendChild(nameEl);
+
+          if (product.qtyText) {
+            const qtyEl = document.createElement('span');
+            qtyEl.className = 'shrink-0 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[11px] font-bold';
+            qtyEl.textContent = product.qtyText;
+            body.appendChild(qtyEl);
+          }
+
+          // Donji deo: dugme za dodavanje / uklanjanje sa spiska
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = `w-full py-2 rounded-xl text-xs font-bold transition ${
+            product.isOnList
+              ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950 dark:hover:bg-emerald-900 dark:text-emerald-300'
+              : 'bg-slate-900 hover:bg-emerald-600 text-white dark:bg-slate-800 dark:hover:bg-emerald-600'
+          }`;
+          toggleBtn.textContent = product.isOnList ? 'Na spisku ✓' : '+ Na spisak';
+          toggleBtn.addEventListener('click', () => {
+            const target = state.products.find((p) => p.id === product.id);
+            if (!target) return;
+            const baseTs = target.updatedAt || 0;
+            target.isOnList = !target.isOnList;
+            if (!target.isOnList) {
+              target.isBought = false;
+            }
+            target.updatedAt = Date.now();
+            saveState();
+            renderAll();
+            if (window.FirebaseSync) window.FirebaseSync.upsertProduct(target, baseTs);
+          });
+
+          card.append(top, body, toggleBtn);
+          grid.appendChild(card);
+        });
+      }
+
+      // ============================================================
+      // RENDEROVANJE: AKTIVNI SPISAK
+      // ============================================================
+      function renderActiveList() {
+        const content = document.getElementById('activeListContent');
+        const badge = document.getElementById('activeListBadge');
+        const mobileBadge = document.getElementById('mobileListBadge');
+        const progressText = document.getElementById('activeListProgressText');
+        const clearBoughtBtn = document.getElementById('btnClearBought');
+
+        const onList = state.products.filter((p) => p.isOnList === true);
+        const boughtCount = onList.filter((p) => p.isBought === true).length;
+
+        badge.textContent = String(onList.length);
+        mobileBadge.textContent = String(onList.length);
+        progressText.textContent = `Kupljeno ${boughtCount} od ${onList.length}`;
+        clearBoughtBtn.disabled = boughtCount === 0;
+
+        content.innerHTML = '';
+
+        if (onList.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'py-10 text-center text-slate-400 dark:text-slate-500';
+          empty.innerHTML = '<div class="text-4xl mb-2">🛒</div><p class="text-sm font-semibold">Spisak je prazan</p><p class="text-xs mt-1">Dodaj proizvode iz kataloga klikom na „+ Na spisak“.</p>';
+          content.appendChild(empty);
+          return;
+        }
+
+        // Grupisanje po glavnoj kategoriji (bez sortiranja po isBought da se red ne pomera!)
+        state.categories.forEach((cat) => {
+          const items = onList.filter((p) => p.mainCategoryId === cat.id);
+          if (items.length === 0) return;
+
+          const group = document.createElement('div');
+          group.className = 'space-y-1.5';
+
+          const groupHeader = document.createElement('div');
+          groupHeader.className = 'flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1';
+          groupHeader.textContent = `${cat.icon || '📦'} ${cat.name} (${items.length})`;
+          group.appendChild(groupHeader);
+
+          items.forEach((item) => {
+            const sub = item.subCategoryId ? getSubCat(item.subCategoryId) : null;
+            const row = document.createElement('div');
+            row.className = `flex items-center gap-2.5 p-2.5 rounded-xl border transition ${
+              item.isBought
+                ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 opacity-65'
+                : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200/70 dark:border-slate-700'
+            }`;
+
+            // Checkbox — strogo vezan za jedinstveni item.id
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = item.isBought === true;
+            checkbox.className = 'w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0';
+            checkbox.addEventListener('change', () => {
+              const target = state.products.find((p) => p.id === item.id);
+              if (!target) return;
+              const baseTs = target.updatedAt || 0;
+              target.isBought = checkbox.checked;
+              target.updatedAt = Date.now();
+              saveState();
+              renderActiveList();
+              if (window.FirebaseSync) window.FirebaseSync.upsertProduct(target, baseTs);
+            });
+
+            // Tekst
+            const info = document.createElement('div');
+            info.className = 'flex-1 min-w-0';
+
+            const nameRow = document.createElement('div');
+            nameRow.className = 'flex items-center gap-1.5 flex-wrap';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = `text-sm font-semibold capitalize leading-tight ${
+              item.isBought ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+            }`;
+            nameSpan.textContent = item.name;
+            nameRow.appendChild(nameSpan);
+
+            if (item.qtyText) {
+              const qtyBadge = document.createElement('span');
+              qtyBadge.className = 'px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold';
+              qtyBadge.textContent = item.qtyText;
+              nameRow.appendChild(qtyBadge);
+            }
+
+            info.appendChild(nameRow);
+
+            if (sub) {
+              const subSpan = document.createElement('div');
+              subSpan.className = 'text-[11px] text-slate-500 dark:text-slate-400 mt-0.5';
+              subSpan.textContent = `${sub.icon || ''} ${sub.name}`;
+              info.appendChild(subSpan);
+            }
+
+            // Dugme za skidanje sa spiska
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.title = 'Skini sa spiska';
+            removeBtn.className = 'w-7 h-7 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold flex items-center justify-center shrink-0 transition';
+            removeBtn.textContent = '✕';
+            removeBtn.addEventListener('click', () => {
+              const target = state.products.find((p) => p.id === item.id);
+              if (!target) return;
+              const baseTs = target.updatedAt || 0;
+              target.isOnList = false;
+              target.isBought = false;
+              target.updatedAt = Date.now();
+              saveState();
+              renderAll();
+              if (window.FirebaseSync) window.FirebaseSync.upsertProduct(target, baseTs);
+            });
+
+            row.append(checkbox, info, removeBtn);
+            group.appendChild(row);
+          });
+
+          content.appendChild(group);
+        });
+      }
+
+      function renderHeaderStats() {
+        document.getElementById('headerStats').textContent =
+          `${state.categories.length} kategorija • ${state.products.length} proizvoda`;
+      }
+
+      function renderAll() {
+        renderHeaderStats();
+        renderMainCategories();
+        renderSubCategories();
+        renderProducts();
+        renderActiveList();
+      }
+
+      // ============================================================
+      // MODAL: PROIZVOD (DODAVANJE / IZMENA / BRISANJE)
+      // ============================================================
+      function populateProductCategorySelects(mainId, subId) {
+        const mainSel = document.getElementById('prodMainCatSelect');
+        mainSel.innerHTML = '';
+        state.categories.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.icon || '📦'} ${c.name}`;
+          mainSel.appendChild(opt);
+        });
+        if (mainId && getCat(mainId)) {
+          mainSel.value = mainId;
+        }
+        updateProductSubSelect(mainSel.value, subId);
+      }
+
+      function updateProductSubSelect(mainId, selectedSubId = null) {
+        const subSel = document.getElementById('prodSubCatSelect');
+        subSel.innerHTML = '';
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = '— Bez potkategorije / osobe —';
+        subSel.appendChild(noneOpt);
+
+        getSubCatsFor(mainId).forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = `${s.icon || ''} ${s.name}`;
+          subSel.appendChild(opt);
+        });
+
+        subSel.value = selectedSubId && getSubCat(selectedSubId) ? selectedSubId : '';
+      }
+
+      function openProductModal(productId = null) {
+        editingProductId = productId;
+        const title = document.getElementById('productModalTitle');
+        const nameInput = document.getElementById('prodNameInput');
+        const qtyInput = document.getElementById('prodQtyInput');
+
+        if (productId) {
+          const prod = state.products.find((p) => p.id === productId);
+          if (!prod) return;
+          title.textContent = '✏️ Izmeni proizvod';
+          nameInput.value = prod.name;
+          qtyInput.value = prod.qtyText || '';
+          populateProductCategorySelects(prod.mainCategoryId, prod.subCategoryId);
+        } else {
+          title.textContent = '+ Novi proizvod';
+          nameInput.value = '';
+          qtyInput.value = '';
+          const defaultMain = selectedMainCat !== 'all' ? selectedMainCat : (state.categories[0]?.id || '');
+          const defaultSub = selectedSubCat !== 'all' ? selectedSubCat : null;
+          populateProductCategorySelects(defaultMain, defaultSub);
+        }
+
+        document.getElementById('productModal').classList.remove('hidden');
+        setTimeout(() => nameInput.focus(), 50);
+      }
+
+      function closeProductModal() {
+        document.getElementById('productModal').classList.add('hidden');
+        editingProductId = null;
+      }
+
+      function deleteProduct(productId) {
+        const prod = state.products.find((p) => p.id === productId);
+        if (!prod) return;
+        openConfirm(
+          'Obriši proizvod',
+          `Da li sigurno želiš da obrišeš proizvod „${prod.name}“?`,
+          () => {
+            state.products = state.products.filter((p) => p.id !== productId);
+            saveState();
+            renderAll();
+            showToast(`Obrisan proizvod: ${prod.name}`);
+          }
+        );
+      }
+
+      // ============================================================
+      // MODAL: GLAVNA KATEGORIJA
+      // ============================================================
+      function openCategoryModal(catId = null) {
+        editingCategoryId = catId;
+        const title = document.getElementById('categoryModalTitle');
+        const nameInput = document.getElementById('catNameInput');
+        const iconInput = document.getElementById('catIconInput');
+
+        if (catId) {
+          const cat = getCat(catId);
+          if (!cat) return;
+          title.textContent = '✏️ Izmeni kategoriju';
+          nameInput.value = cat.name;
+          iconInput.value = cat.icon || '📦';
+        } else {
+          title.textContent = '+ Nova kategorija';
+          nameInput.value = '';
+          iconInput.value = '📦';
+        }
+
+        document.getElementById('categoryModal').classList.remove('hidden');
+        setTimeout(() => nameInput.focus(), 50);
+      }
+
+      function closeCategoryModal() {
+        document.getElementById('categoryModal').classList.add('hidden');
+        editingCategoryId = null;
+      }
+
+      function deleteCategory(catId) {
+        const cat = getCat(catId);
+        if (!cat) return;
+        const prodCount = state.products.filter((p) => p.mainCategoryId === catId).length;
+        const subCount = getSubCatsFor(catId).length;
+        openConfirm(
+          'Obriši kategoriju',
+          `Da li sigurno želiš da obrišeš kategoriju „${cat.name}“? Biće obrisane i njene potkategorije/osobe (${subCount}) i proizvodi (${prodCount}).`,
+          () => {
+            state.categories = state.categories.filter((c) => c.id !== catId);
+            state.subCategories = state.subCategories.filter((s) => s.parentId !== catId);
+            state.products = state.products.filter((p) => p.mainCategoryId !== catId);
+            if (selectedMainCat === catId) {
+              selectedMainCat = 'all';
+              selectedSubCat = 'all';
+            }
+            saveState();
+            renderAll();
+            showToast(`Obrisana kategorija: ${cat.name}`);
+          }
+        );
+      }
+
+      // ============================================================
+      // MODAL: POTKATEGORIJA / OSOBA
+      // ============================================================
+      function openSubCategoryModal(subId = null) {
+        if (selectedMainCat === 'all') return;
+        editingSubCategoryId = subId;
+        const title = document.getElementById('subCategoryModalTitle');
+        const nameInput = document.getElementById('subNameInput');
+        const kindSelect = document.getElementById('subKindSelect');
+        const iconInput = document.getElementById('subIconInput');
+
+        if (subId) {
+          const sub = getSubCat(subId);
+          if (!sub) return;
+          title.textContent = '✏️ Izmeni potkategoriju / osobu';
+          nameInput.value = sub.name;
+          kindSelect.value = sub.kind || 'subcategory';
+          iconInput.value = sub.icon || (sub.kind === 'person' ? '👤' : '📂');
+        } else {
+          title.textContent = '+ Nova potkategorija / osoba';
+          nameInput.value = '';
+          const isHigijena = selectedMainCat === 'cat_higijena';
+          kindSelect.value = isHigijena ? 'person' : 'subcategory';
+          iconInput.value = isHigijena ? '👤' : '📂';
+        }
+
+        document.getElementById('subCategoryModal').classList.remove('hidden');
+        setTimeout(() => nameInput.focus(), 50);
+      }
+
+      function closeSubCategoryModal() {
+        document.getElementById('subCategoryModal').classList.add('hidden');
+        editingSubCategoryId = null;
+      }
+
+      function deleteSubCategory(subId) {
+        const sub = getSubCat(subId);
+        if (!sub) return;
+        openConfirm(
+          'Obriši potkategoriju / osobu',
+          `Da li sigurno želiš da obrišeš „${sub.name}“? Proizvodi će ostati direktno u glavnoj kategoriji.`,
+          () => {
+            state.subCategories = state.subCategories.filter((s) => s.id !== subId);
+            state.products.forEach((p) => {
+              if (p.subCategoryId === subId) {
+                p.subCategoryId = null;
+              }
+            });
+            if (selectedSubCat === subId) selectedSubCat = 'all';
+            saveState();
+            renderAll();
+            showToast(`Obrisano: ${sub.name}`);
+          }
+        );
+      }
+
+      // ============================================================
+      // INICIJALIZACIJA I EVENT LISTENER-I
+      // ============================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        initTheme();
+        loadState();
+        state.metaUpdatedAt = 0;
+        renderAll();
+        applyMobileTab();
+        if (window.FirebaseSync) {
+          window.FirebaseSync.init(() => state, (next) => { state = next; saveState(); }, renderAll, defaultData);
+        }
+
+        // Tema
+        document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+
+        // Pretraga
+        const searchInput = document.getElementById('searchInput');
+        const btnClearSearch = document.getElementById('btnClearSearch');
+        searchInput.addEventListener('input', () => {
+          searchQuery = searchInput.value;
+          btnClearSearch.classList.toggle('hidden', searchQuery.length === 0);
+          renderProducts();
+        });
+        btnClearSearch.addEventListener('click', () => {
+          searchQuery = '';
+          searchInput.value = '';
+          btnClearSearch.classList.add('hidden');
+          renderProducts();
+          searchInput.focus();
+        });
+
+        // Vrati početni spisak
+        document.getElementById('btnResetAll').addEventListener('click', () => {
+          openConfirm(
+            'Vrati početni spisak',
+            'Ovo će vratiti svih 11 glavnih kategorija, 14 potkategorija/osoba i 114 proizvoda na početno stanje.',
+            () => {
+              state = cloneDefaults();
+              selectedMainCat = 'all';
+              selectedSubCat = 'all';
+              searchQuery = '';
+              searchInput.value = '';
+              btnClearSearch.classList.add('hidden');
+              saveState();
+              renderAll();
+              showToast('Početni spisak je uspešno vraćen');
+            }
+          );
+        });
+
+        // Očisti kupljeno
+        document.getElementById('btnClearBought').addEventListener('click', () => {
+          let removed = 0;
+          state.products.forEach((p) => {
+            if (p.isOnList && p.isBought) {
+              p.isOnList = false;
+              p.isBought = false;
+              removed++;
+            }
+          });
+          if (removed > 0) {
+            saveState();
+            renderAll();
+            showToast(`Uklonjeno kupljenih stavki: ${removed}`);
+          }
+        });
+
+        // Mobilni tabovi
+        document.getElementById('mobileTabCatalog').addEventListener('click', () => {
+          mobileTab = 'catalog';
+          applyMobileTab();
+        });
+        document.getElementById('mobileTabList').addEventListener('click', () => {
+          mobileTab = 'list';
+          applyMobileTab();
+        });
+
+        // Dugmad za dodavanje
+        document.getElementById('btnAddProduct').addEventListener('click', () => openProductModal(null));
+        document.getElementById('btnAddCategory').addEventListener('click', () => openCategoryModal(null));
+        document.getElementById('btnAddSubCategory').addEventListener('click', () => openSubCategoryModal(null));
+
+        // Modal: Proizvod
+        document.getElementById('prodMainCatSelect').addEventListener('change', (e) => {
+          updateProductSubSelect(e.target.value, null);
+        });
+        document.getElementById('btnCloseProductModal').addEventListener('click', closeProductModal);
+        document.getElementById('btnCancelProductModal').addEventListener('click', closeProductModal);
+        document.getElementById('productModal').addEventListener('click', (e) => {
+          if (e.target.id === 'productModal') closeProductModal();
+        });
+        document.getElementById('productForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('prodNameInput').value.trim();
+          const qtyText = document.getElementById('prodQtyInput').value.trim();
+          const mainCategoryId = document.getElementById('prodMainCatSelect').value;
+          const subVal = document.getElementById('prodSubCatSelect').value;
+          const subCategoryId = subVal ? subVal : null;
+          if (!name || !mainCategoryId) return;
+
+          if (editingProductId) {
+            const target = state.products.find((p) => p.id === editingProductId);
+            if (target) {
+              target.name = name;
+              target.qtyText = qtyText;
+              target.mainCategoryId = mainCategoryId;
+              target.subCategoryId = subCategoryId;
+            }
+            showToast(`Izmenjen proizvod: ${name}`);
+          } else {
+            state.products.push({
+              id: 'prod_' + Date.now(),
+              name,
+              mainCategoryId,
+              subCategoryId,
+              qtyText,
+              isOnList: false,
+              isBought: false,
+            });
+            showToast(`Dodat proizvod: ${name}`);
+          }
+          saveState();
+          closeProductModal();
+          renderAll();
+        });
+
+        // Modal: Glavna kategorija
+        document.getElementById('btnCloseCategoryModal').addEventListener('click', closeCategoryModal);
+        document.getElementById('btnCancelCategoryModal').addEventListener('click', closeCategoryModal);
+        document.getElementById('categoryModal').addEventListener('click', (e) => {
+          if (e.target.id === 'categoryModal') closeCategoryModal();
+        });
+        document.getElementById('categoryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('catNameInput').value.trim();
+          const icon = document.getElementById('catIconInput').value.trim() || '📦';
+          if (!name) return;
+
+          if (editingCategoryId) {
+            const cat = getCat(editingCategoryId);
+            if (cat) {
+              cat.name = name;
+              cat.icon = icon;
+            }
+            showToast(`Izmenjena kategorija: ${name}`);
+          } else {
+            state.categories.push({
+              id: 'cat_' + Date.now(),
+              name,
+              icon,
+            });
+            showToast(`Dodata kategorija: ${name}`);
+          }
+          saveState();
+          closeCategoryModal();
+          renderAll();
+        });
+
+        // Modal: Potkategorija / Osoba
+        document.getElementById('btnCloseSubCategoryModal').addEventListener('click', closeSubCategoryModal);
+        document.getElementById('btnCancelSubCategoryModal').addEventListener('click', closeSubCategoryModal);
+        document.getElementById('subCategoryModal').addEventListener('click', (e) => {
+          if (e.target.id === 'subCategoryModal') closeSubCategoryModal();
+        });
+        document.getElementById('subCategoryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (selectedMainCat === 'all') return;
+          const name = document.getElementById('subNameInput').value.trim();
+          const kind = document.getElementById('subKindSelect').value;
+          const icon = document.getElementById('subIconInput').value.trim() || (kind === 'person' ? '👤' : '📂');
+          if (!name) return;
+
+          if (editingSubCategoryId) {
+            const sub = getSubCat(editingSubCategoryId);
+            if (sub) {
+              sub.name = name;
+              sub.kind = kind;
+              sub.icon = icon;
+            }
+            showToast(`Izmenjeno: ${name}`);
+          } else {
+            state.subCategories.push({
+              parentId: selectedMainCat,
+              id: (kind === 'person' ? 'person_' : 'sub_') + Date.now(),
+              name,
+              kind,
+              icon,
+            });
+            showToast(`Dodato: ${name}`);
+          }
+          saveState();
+          closeSubCategoryModal();
+          renderAll();
+        });
+
+        // Modal: Potvrda
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+          if (e.target.id === 'confirmModal') closeConfirm();
+        });
+      });
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, getDocs, onSnapshot,
+      setDoc, deleteDoc, writeBatch, runTransaction, enableIndexedDbPersistence
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhAxMnIvG4zt-I95egfcqWd6Nn4EjzPG4",
+      authDomain: "porodicna-kupovina.firebaseapp.com",
+      projectId: "porodicna-kupovina",
+      storageBucket: "porodicna-kupovina.firebasestorage.app",
+      messagingSenderId: "424096125047",
+      appId: "1:424096125047:web:e5de88e548987304907672",
+      measurementId: "G-VZ6EGJZEE3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    enableIndexedDbPersistence(db).catch(() => {});
+
+    const FAMILY_ID = new URLSearchParams(location.search).get("family") || "porodica_glavna";
+    const familyDocRef = doc(db, "families", FAMILY_ID);
+    const productsCol = collection(db, "families", FAMILY_ID, "products");
+
+    function setBadge(text, tone) {
+      const el = document.getElementById("syncStatusBadge");
+      if (!el) return;
+      const map = {
+        ok: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+        sync: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+        err: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+      };
+      el.className = `px-2 py-0.5 rounded-xl text-[10px] font-bold ${map[tone] || map.ok}`;
+      el.textContent = text;
+    }
+
+    async function seedIfEmpty(defaults) {
+      const snap = await getDocs(productsCol);
+      if (!snap.empty) return;
+      const now = Date.now();
+      await setDoc(familyDocRef, {
+        categories: defaults.categories,
+        subCategories: defaults.subCategories,
+        updatedAt: now
+      }, { merge: true });
+
+      const batch = writeBatch(db);
+      for (const p of defaults.products) {
+        batch.set(doc(productsCol, p.id), { ...p, updatedAt: now });
+      }
+      await batch.commit();
+    }
+
+    window.FirebaseSync = {
+      async init(getState, setState, renderAll, defaults) {
+        try {
+          setBadge("Povezujem...", "sync");
+          await seedIfEmpty(defaults);
+
+          onSnapshot(familyDocRef, (snap) => {
+            if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+            const d = snap.data();
+            const st = getState();
+            const remoteTs = d.updatedAt || 0;
+            if (remoteTs >= (st.metaUpdatedAt || 0)) {
+              if (Array.isArray(d.categories) && d.categories.length) st.categories = d.categories;
+              if (Array.isArray(d.subCategories)) st.subCategories = d.subCategories;
+              st.metaUpdatedAt = remoteTs;
+              setState(st);
+              renderAll();
+            }
+          });
+
+          onSnapshot(productsCol, (snapshot) => {
+            const st = getState();
+            const map = new Map(st.products.map((p) => [p.id, p]));
+            let changed = false;
+
+            snapshot.docChanges().forEach((change) => {
+              const id = change.doc.id;
+              if (change.type === "removed") {
+                if (map.delete(id)) changed = true;
+                return;
+              }
+              const remote = { id, ...change.doc.data() };
+              const remoteTs = remote.updatedAt || 0;
+              const local = map.get(id);
+              const localTs = local?.updatedAt || 0;
+              if (!local || (!snapshot.metadata.hasPendingWrites && remoteTs >= localTs)) {
+                map.set(id, {
+                  id,
+                  name: remote.name ?? "",
+                  mainCategoryId: remote.mainCategoryId ?? "",
+                  subCategoryId: remote.subCategoryId ?? null,
+                  qtyText: remote.qtyText ?? "",
+                  isOnList: Boolean(remote.isOnList),
+                  isBought: Boolean(remote.isBought),
+                  updatedAt: remoteTs || Date.now()
+                });
+                changed = true;
+              }
+            });
+
+            if (changed) {
+              st.products = Array.from(map.values());
+              setState(st);
+              renderAll();
+            }
+            setBadge(snapshot.metadata.hasPendingWrites ? "Čuvam..." : "Uživo ✓", snapshot.metadata.hasPendingWrites ? "sync" : "ok");
+          }, (err) => {
+            console.error(err);
+            setBadge("Offline", "err");
+          });
+        } catch (err) {
+          console.error(err);
+          setBadge("Offline", "err");
+        }
+      },
+
+      async saveMeta(categories, subCategories) {
+        const now = Date.now();
+        await setDoc(familyDocRef, { categories, subCategories, updatedAt: now }, { merge: true });
+      },
+
+      async upsertProduct(product, baseUpdatedAt = 0) {
+        const id = product.id || ("prod_" + crypto.randomUUID());
+        const now = Date.now();
+        const ref = doc(productsCol, id);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (snap.exists()) {
+            const remoteTs = snap.data().updatedAt || 0;
+            if (baseUpdatedAt && remoteTs > baseUpdatedAt) return;
+          }
+          tx.set(ref, {
+            id,
+            name: product.name,
+            mainCategoryId: product.mainCategoryId,
+            subCategoryId: product.subCategoryId || null,
+            qtyText: product.qtyText || "",
+            isOnList: Boolean(product.isOnList),
+            isBought: Boolean(product.isBought),
+            updatedAt: now
+          }, { merge: true });
+        });
+      },
+
+      async deleteProduct(productId) {
+        await deleteDoc(doc(productsCol, productId));
+      },
+
+      async resetToDefaults(defaults) {
+        const now = Date.now();
+        await setDoc(familyDocRef, {
+          categories: defaults.categories,
+          subCategories: defaults.subCategories,
+          updatedAt: now
+        });
+        const snap = await getDocs(productsCol);
+        const delBatch = writeBatch(db);
+        snap.forEach((d) => delBatch.delete(d.ref));
+        await delBatch.commit();
+
+        const addBatch = writeBatch(db);
+        for (const p of defaults.products) {
+          addBatch.set(doc(productsCol, p.id), { ...p, isOnList: false, isBought: false, updatedAt: now });
+        }
+        await addBatch.commit();
+      }
+    };
+  </script>
+
+</body>
+</html>
