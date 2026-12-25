@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="sr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porodična Kupovina</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-16">
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold truncate">Porodična Kupovina</h1>
+          <span id="syncBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Povezujem...</span>
+        </div>
+        <p id="statsText" class="text-[11px] text-slate-500">11 kategorija • 114 proizvoda</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnAddProd" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Proizvod</button>
+        <button id="btnTheme" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">🌙</button>
+      </div>
+    </div>
+    <div class="max-w-6xl mx-auto mt-2 flex gap-2">
+      <input id="searchInput" type="search" placeholder="Pretraži proizvode..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+      <button id="tabCatalog" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">Katalog</button>
+      <button id="tabList" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Spisak (<span id="listCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 py-3 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <section id="catalogPane" class="lg:col-span-8 space-y-3">
+      <div id="catBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      <div id="catalogGroups" class="space-y-3"></div>
+    </section>
+
+    <aside id="listPane" class="lg:col-span-4 hidden lg:block">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Spisak</h2>
+          <button id="btnClearBought" class="text-[11px] text-rose-600 font-semibold">Očisti kupljeno</button>
+        </div>
+        <div id="listRows" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal za dodavanje/izmenu proizvoda -->
+  <div id="prodModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+    <form id="prodForm" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 space-y-2.5 shadow-xl">
+      <h3 id="modalTitle" class="text-sm font-bold">Novi proizvod</h3>
+      <input type="hidden" id="editId" />
+      <input id="prodName" required placeholder="Naziv proizvoda" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 bg-transparent text-xs" />
+      <input id="prodQty" placeholder="Količina (npr. 6l, 2 kom)" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 bg-transparent text-xs" />
+      <select id="prodCat" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+      <select id="prodSub" class="w-full px-3 py-2 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="btnCancelModal" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">Otkaži</button>
+        <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Sačuvaj</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const defaultData = {"categories": [{"id": "cat_higijena_kupatilo", "name": "Higijena / kupatilo", "icon": "🧼"}, {"id": "cat_hemija_hodnik", "name": "Hemija / hodnik", "icon": "🧹"}, {"id": "cat_oprema_kuhinja", "name": "Oprema / kuhinja", "icon": "🧽"}, {"id": "cat_namirnice_slane", "name": "Namirnice slane", "icon": "🍝"}, {"id": "cat_namirnice_slatke", "name": "Namirnice slatke", "icon": "🍬"}, {"id": "cat_slatkisi", "name": "Slatkiši", "icon": "🍫"}, {"id": "cat_slanisi", "name": "Slaniši", "icon": "🥨"}, {"id": "cat_namirnice_frizider", "name": "Namirnice frižider", "icon": "❄️"}, {"id": "cat_namirnice_zamrzivac", "name": "Namirnice zamrzivač", "icon": "🧊"}, {"id": "cat_pice", "name": "Piće", "icon": "🥤"}, {"id": "cat_pekara", "name": "Pekara", "icon": "🥖"}], "subCategories": [{"parentId": "cat_higijena_kupatilo", "id": "person_iskra", "name": "Iskra", "kind": "person", "icon": "🩷"}, {"parentId": "cat_higijena_kupatilo", "id": "person_dunja", "name": "Dunja", "kind": "person", "icon": "❤️"}, {"parentId": "cat_higijena_kupatilo", "id": "person_boba", "name": "Boba", "kind": "person", "icon": "💙"}, {"parentId": "cat_namirnice_slane", "id": "sub_testenina", "name": "Testenina", "kind": "subcategory", "icon": "🍝"}, {"parentId": "cat_namirnice_slane", "id": "sub_voce", "name": "Voće", "kind": "subcategory", "icon": "🍎"}, {"parentId": "cat_namirnice_slane", "id": "sub_povrce", "name": "Povrće", "kind": "subcategory", "icon": "🥕"}, {"parentId": "cat_namirnice_slane", "id": "sub_kafa", "name": "Kafa", "kind": "subcategory", "icon": "☕"}, {"parentId": "cat_namirnice_slane", "id": "sub_caj", "name": "Čaj", "kind": "subcategory", "icon": "🍵"}, {"parentId": "cat_namirnice_slane", "id": "sub_zacini", "name": "Začini", "kind": "subcategory", "icon": "🧂"}, {"parentId": "cat_namirnice_slane", "id": "sub_slane_ostalo", "name": "Ostalo", "kind": "subcategory", "icon": "📦"}, {"parentId": "cat_namirnice_frizider", "id": "sub_suhomesnato", "name": "Suhomesnato", "kind": "subcategory", "icon": "🥓"}, {"parentId": "cat_namirnice_frizider", "id": "sub_meso", "name": "Meso", "kind": "subcategory", "icon": "🥩"}, {"parentId": "cat_namirnice_frizider", "id": "sub_frizider_ostalo", "name": "Ostalo", "kind": "subcategory", "icon": "📦"}, {"parentId": "cat_pice", "id": "sub_voda", "name": "Voda", "kind": "subcategory", "icon": "💧"}, {"parentId": "cat_pice", "id": "sub_sok", "name": "Sok", "kind": "subcategory", "icon": "🧃"}, {"parentId": "cat_pice", "id": "sub_pivo", "name": "Pivo", "kind": "subcategory", "icon": "🍺"}], "products": [{"id": "prod_001", "name": "šampon", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_iskra", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_002", "name": "balzam", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_iskra", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_003", "name": "gel za tuširanje", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_iskra", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_004", "name": "šampon", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_dunja", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_005", "name": "gel za tuširanje", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_dunja", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_006", "name": "pena za brijanje", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_boba", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_007", "name": "losion posle brijanja", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": "person_boba", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_008", "name": "tečni sapun", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_009", "name": "pasta za zube", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_010", "name": "toalet papir", "mainCategoryId": "cat_higijena_kupatilo", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_011", "name": "prašak za veš", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_012", "name": "omekšivač", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_013", "name": "sredstvo za stakla", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_014", "name": "sredstvo za podove", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_015", "name": "varikina", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_016", "name": "kese za smeće", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_017", "name": "vlažne maramice", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_018", "name": "maramice za naočare", "mainCategoryId": "cat_hemija_hodnik", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_019", "name": "deterdžent za suđe", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_020", "name": "tablete za sudomašinu", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_021", "name": "sunđeri", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_022", "name": "ubrusi kuhinjski", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_023", "name": "papir za pečenje", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_024", "name": "aluminijumska folija", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_025", "name": "streč folija", "mainCategoryId": "cat_oprema_kuhinja", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_026", "name": "špagete", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_testenina", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_027", "name": "makarone", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_testenina", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_028", "name": "pirinač", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_testenina", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_029", "name": "jabuke", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_voce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_030", "name": "banane", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_voce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_031", "name": "limun", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_voce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_032", "name": "narandže", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_voce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_033", "name": "krompir", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_034", "name": "crni luk", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_035", "name": "beli luk", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_036", "name": "šargarepa", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_037", "name": "paradajz", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_038", "name": "krastavac", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_039", "name": "grašak", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_povrce", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_040", "name": "domaća kafa", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_kafa", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_041", "name": "nes kafa", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_kafa", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_042", "name": "crni čaj", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_caj", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_043", "name": "zeleni čaj", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_caj", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_044", "name": "nanin čaj", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_caj", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_045", "name": "so", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_zacini", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_046", "name": "biber", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_zacini", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_047", "name": "aleva paprika", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_zacini", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_048", "name": "origano", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_zacini", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_049", "name": "brašno", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_050", "name": "ulje", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_051", "name": "sirće", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_052", "name": "pelat", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_053", "name": "tunjevina komadići", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_054", "name": "supa Aleva kokošija", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_055", "name": "prašak za pecivo", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_056", "name": "šećer", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_057", "name": "vanilin šećer", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_058", "name": "med", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_059", "name": "džem kajsija", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_060", "name": "eurokrem", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_061", "name": "kakao", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_062", "name": "keks plazma", "mainCategoryId": "cat_namirnice_slatke", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_063", "name": "čokolada za kuvanje", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_064", "name": "mlečna čokolada", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_065", "name": "čokolada sa lešnikom", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_066", "name": "napolitanke", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_067", "name": "bombone", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_068", "name": "žvake", "mainCategoryId": "cat_slatkisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_069", "name": "čips", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_070", "name": "smoki", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_071", "name": "štapići", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_072", "name": "kokice", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_073", "name": "krekeri", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_074", "name": "kikiriki", "mainCategoryId": "cat_slanisi", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_075", "name": "kuvana šunka Juhor", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_suhomesnato", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_076", "name": "pečenica", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_suhomesnato", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_077", "name": "kulen", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_suhomesnato", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_078", "name": "pileći file", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_meso", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_079", "name": "pileći batak", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_meso", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_080", "name": "ćureće mleveno", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_meso", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_081", "name": "teletina mleveno", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_meso", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_082", "name": "mleko", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_083", "name": "mleko sojino", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_084", "name": "jogurt", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_085", "name": "pavlaka", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_086", "name": "feta šabačka", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_087", "name": "kačkavalj", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_088", "name": "jaja", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_089", "name": "puter", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_090", "name": "pašteta Argeta", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_091", "name": "pašteta Neoplanta", "mainCategoryId": "cat_namirnice_frizider", "subCategoryId": "sub_frizider_ostalo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_092", "name": "grašak zamrznuti", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_093", "name": "boranija", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_094", "name": "pomfrit", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_095", "name": "mešavina za supu", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_096", "name": "sladoled", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_097", "name": "lisnato testo", "mainCategoryId": "cat_namirnice_zamrzivac", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_098", "name": "voda", "mainCategoryId": "cat_pice", "subCategoryId": "sub_voda", "qtyText": "6l", "isOnList": false, "isBought": false}, {"id": "prod_099", "name": "gazirana voda", "mainCategoryId": "cat_pice", "subCategoryId": "sub_voda", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_100", "name": "sok jabuka", "mainCategoryId": "cat_pice", "subCategoryId": "sub_sok", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_101", "name": "sok narandža", "mainCategoryId": "cat_pice", "subCategoryId": "sub_sok", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_102", "name": "pivo svetlo", "mainCategoryId": "cat_pice", "subCategoryId": "sub_pivo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_103", "name": "pivo tamno", "mainCategoryId": "cat_pice", "subCategoryId": "sub_pivo", "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_104", "name": "hleb beli", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_105", "name": "hleb integralni", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_106", "name": "kifle", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_107", "name": "burek", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_108", "name": "kroasan", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_109", "name": "tost hleb", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_110", "name": "lepinje", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_111", "name": "pecivo sa sirom", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_112", "name": "pogačice", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_113", "name": "žemle", "mainCategoryId": "cat_pekara", "subCategoryId": null, "qtyText": "", "isOnList": false, "isBought": false}, {"id": "prod_114", "name": "stavka 1", "mainCategoryId": "cat_namirnice_slane", "subCategoryId": "sub_slane_ostalo", "qtyText": "", "isOnList": false, "isBought": false}]};
+    const STORAGE_KEY = 'porodicna_kupovina_compact_v2';
+    let state = {
+      categories: defaultData.categories,
+      subCategories: defaultData.subCategories,
+      products: defaultData.products,
+      activeCat: 'ALL',
+      search: '',
+      mobileTab: 'catalog',
+      metaUpdatedAt: 0
+    };
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.products) && parsed.products.length) {
+            state = { ...state, ...parsed };
+          }
+        }
+      } catch {}
+    }
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function personBadgeClass(sub) {
+      if (!sub || sub.kind !== 'person') return 'text-slate-500 dark:text-slate-400';
+      const n = (sub.name || '').toLowerCase();
+      if (n.includes('iskra')) return 'text-pink-700 dark:text-pink-300';
+      if (n.includes('dunja')) return 'text-red-700 dark:text-red-300';
+      if (n.includes('boba')) return 'text-blue-700 dark:text-blue-300';
+      return 'text-purple-700 dark:text-purple-300';
+    }
+
+    function renderCats() {
+      const catBar = document.getElementById('catBar');
+      const items = [{ id: 'ALL', name: 'Sve kategorije', icon: '📦' }, ...state.categories];
+      catBar.innerHTML = items.map(c => {
+        const active = state.activeCat === c.id;
+        return `<button data-cat="${c.id}" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold ${active ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">${c.icon || ''} ${c.name}</button>`;
+      }).join('');
+    }
+
+    function renderCatalogGroups() {
+      const q = (state.search || '').trim().toLowerCase();
+      const subMap = new Map(state.subCategories.map(s => [s.id, s]));
+      const visibleCats = state.activeCat === 'ALL'
+        ? state.categories
+        : state.categories.filter(c => c.id === state.activeCat);
+
+      const container = document.getElementById('catalogGroups');
+      const htmlParts = [];
+
+      for (const cat of visibleCats) {
+        const items = state.products.filter(p => {
+          if (p.mainCategoryId !== cat.id) return false;
+          if (q && !(p.name || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!items.length) continue;
+
+        const rowsHtml = items.map(p => {
+          const sub = p.subCategoryId ? subMap.get(p.subCategoryId) : null;
+          const metaParts = [];
+          if (sub) metaParts.push(`<span class="${personBadgeClass(sub)}">${sub.name}</span>`);
+          if (p.qtyText) metaParts.push(`<span>${p.qtyText}</span>`);
+          const metaLine = metaParts.length ? `<div class="text-[11px] leading-tight truncate">${metaParts.join(' • ')}</div>` : '';
+
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+              <div class="min-w-0 flex-1">
+                <div class="font-medium truncate">${p.name}</div>
+                ${metaLine}
+              </div>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <button data-toggle="${p.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${p.isOnList ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-emerald-600 text-white'}">${p.isOnList ? '✓ Na spisku' : '+Na spisak'}</button>
+                <button data-edit="${p.id}" title="Izmeni" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px]">✏️</button>
+                <button data-del="${p.id}" title="Obriši" class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-[11px]">🗑</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        htmlParts.push(`
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+            <div class="px-3 py-2 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold">${cat.icon || ''} ${cat.name}</span>
+              <span class="text-[11px] text-slate-500">${items.length}</span>
+            </div>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">${rowsHtml}</div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = htmlParts.join('') || '<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-xs text-slate-400">Nema proizvoda</div>';
+    }
+
+    function renderList() {
+      const onList = state.products.filter(p => p.isOnList);
+      document.getElementById('listCount').textContent = String(onList.length);
+      const subMap = new Map(state.subCategories.map(s => [s.id, s]));
+      const el = document.getElementById('listRows');
+      el.innerHTML = onList.map(p => {
+        const sub = p.subCategoryId ? subMap.get(p.subCategoryId) : null;
+        const meta = [sub?.name, p.qtyText].filter(Boolean).join(' • ');
+        return `
+          <div class="flex items-center justify-between gap-2 py-2 text-xs">
+            <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" data-bought="${p.id}" ${p.isBought ? 'checked' : ''} class="rounded" />
+              <span class="min-w-0 truncate ${p.isBought ? 'line-through text-slate-400' : 'font-medium'}">${p.name}</span>
+              ${meta ? `<span class="text-[11px] text-slate-500 shrink-0">${meta}</span>` : ''}
+            </label>
+            <button data-remove="${p.id}" class="text-[11px] text-slate-400 hover:text-rose-600">✕</button>
+          </div>
+        `;
+      }).join('') || '<div class="py-4 text-center text-xs text-slate-400">Spisak je prazan</div>';
+    }
+
+    function renderStats() {
+      document.getElementById('statsText').textContent = `${state.categories.length} kategorija • ${state.products.length} proizvoda`;
+    }
+
+    function applyMobileTab() {
+      const isMobile = window.innerWidth < 1024;
+      const catPane = document.getElementById('catalogPane');
+      const listPane = document.getElementById('listPane');
+      const tabCat = document.getElementById('tabCatalog');
+      const tabList = document.getElementById('tabList');
+      const activeCls = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900';
+      const idleCls = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800';
+      tabCat.className = state.mobileTab === 'catalog' ? activeCls : idleCls;
+      tabList.className = state.mobileTab === 'list' ? activeCls : idleCls;
+
+      if (!isMobile) {
+        catPane.classList.remove('hidden');
+        listPane.classList.remove('hidden');
+        return;
+      }
+      catPane.classList.toggle('hidden', state.mobileTab !== 'catalog');
+      listPane.classList.toggle('hidden', state.mobileTab !== 'list');
+    }
+
+    function renderAll() {
+      renderCats();
+      renderCatalogGroups();
+      renderList();
+      renderStats();
+      applyMobileTab();
+    }
+
+    function openModal(prod = null) {
+      const modal = document.getElementById('prodModal');
+      const catSel = document.getElementById('prodCat');
+      const subSel = document.getElementById('prodSub');
+      catSel.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const fillSubs = (catId, selectedId = '') => {
+        const subs = state.subCategories.filter(s => s.parentId === catId);
+        subSel.innerHTML = '<option value="">Bez potkategorije / osobe</option>' + subs.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        subSel.value = selectedId || '';
+      };
+      catSel.onchange = () => fillSubs(catSel.value);
+
+      if (prod) {
+        document.getElementById('modalTitle').textContent = 'Izmeni proizvod';
+        document.getElementById('editId').value = prod.id;
+        document.getElementById('prodName').value = prod.name;
+        document.getElementById('prodQty').value = prod.qtyText || '';
+        catSel.value = prod.mainCategoryId;
+        fillSubs(prod.mainCategoryId, prod.subCategoryId || '');
+      } else {
+        document.getElementById('modalTitle').textContent = 'Novi proizvod';
+        document.getElementById('editId').value = '';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodQty').value = '';
+        catSel.value = state.categories[0]?.id || '';
+        fillSubs(catSel.value, '');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const catBtn = e.target.closest('.cat-btn');
+      if (catBtn) { state.activeCat = catBtn.dataset.cat; renderAll(); return; }
+
+      const tId = e.target.closest('[data-toggle]')?.dataset.toggle;
+      if (tId) {
+        const p = state.products.find(x => x.id === tId);
+        if (!p) return;
+        const baseTs = p.updatedAt || 0;
+        p.isOnList = !p.isOnList;
+        if (!p.isOnList) p.isBought = false;
+        p.updatedAt = Date.now();
+        saveLocal(); renderAll();
+        if (window.FirebaseSync) window.FirebaseSync.upsertProduct(p, baseTs);
+        return;
+      }
+
+      const eId = e.target.closest('[data-edit]')?.dataset.edit;
+      if (eId) { openModal(state.products.find(x => x.id === eId)); return; }
+
+      const dId = e.target.closest('[data-del]')?.dataset.del;
+      if (dId) {
+        state.products = state.products.filter(x => x.id !== dId);
+        saveLocal(); renderAll();
+        if (window.FirebaseSync) window.FirebaseSync.deleteProduct(dId);
+        return;
+      }
+
+      const rId = e.target.closest('[data-remove]')?.dataset.remove;
+      if (rId) {
+        const p = state.products.find(x => x.id === rId);
+        if (!p) return;
+        const baseTs = p.updatedAt || 0;
+        p.isOnList = false; p.isBought = false; p.updatedAt = Date.now();
+        saveLocal(); renderAll();
+        if (window.FirebaseSync) window.FirebaseSync.upsertProduct(p, baseTs);
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const bId = e.target.closest('[data-bought]')?.dataset.bought;
+      if (bId) {
+        const p = state.products.find(x => x.id === bId);
+        if (!p) return;
+        const baseTs = p.updatedAt || 0;
+        p.isBought = e.target.checked; p.updatedAt = Date.now();
+        saveLocal(); renderList();
+        if (window.FirebaseSync) window.FirebaseSync.upsertProduct(p, baseTs);
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderCatalogGroups(); });
+    document.getElementById('btnAddProd').addEventListener('click', () => openModal(null));
+    document.getElementById('btnCancelModal').addEventListener('click', () => document.getElementById('prodModal').classList.add('hidden'));
+    document.getElementById('prodForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value || ('prod_' + Date.now());
+      const existing = state.products.find(x => x.id === id);
+      const baseTs = existing?.updatedAt || 0;
+      const item = {
+        id,
+        name: document.getElementById('prodName').value.trim(),
+        qtyText: document.getElementById('prodQty').value.trim(),
+        mainCategoryId: document.getElementById('prodCat').value,
+        subCategoryId: document.getElementById('prodSub').value || null,
+        isOnList: existing?.isOnList || false,
+        isBought: existing?.isBought || false,
+        updatedAt: Date.now()
+      };
+      if (existing) Object.assign(existing, item); else state.products.unshift(item);
+      saveLocal(); renderAll();
+      document.getElementById('prodModal').classList.add('hidden');
+      if (window.FirebaseSync) window.FirebaseSync.upsertProduct(item, baseTs);
+    });
+
+    document.getElementById('btnClearBought').addEventListener('click', () => {
+      state.products.forEach(p => {
+        if (p.isBought) {
+          const baseTs = p.updatedAt || 0;
+          p.isOnList = false; p.isBought = false; p.updatedAt = Date.now();
+          if (window.FirebaseSync) window.FirebaseSync.upsertProduct(p, baseTs);
+        }
+      });
+      saveLocal(); renderAll();
+    });
+
+    document.getElementById('tabCatalog').addEventListener('click', () => { state.mobileTab = 'catalog'; applyMobileTab(); });
+    document.getElementById('tabList').addEventListener('click', () => { state.mobileTab = 'list'; applyMobileTab(); });
+    document.getElementById('btnTheme').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); });
+    window.addEventListener('resize', applyMobileTab);
+
+    loadLocal();
+    renderAll();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, collection, doc, getDocs, onSnapshot, setDoc, deleteDoc, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhAxMnIvG4zt-I95egfcqWd6Nn4EjzPG4",
+      authDomain: "porodicna-kupovina.firebaseapp.com",
+      projectId: "porodicna-kupovina",
+      storageBucket: "porodicna-kupovina.firebasestorage.app",
+      messagingSenderId: "424096125047",
+      appId: "1:424096125047:web:e5de88e548987304907672",
+      measurementId: "G-VZ6EGJZEE3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const FAMILY_ID = new URLSearchParams(location.search).get("family") || "porodica_glavna";
+    const familyDocRef = doc(db, "families", FAMILY_ID);
+    const productsCol = collection(db, "families", FAMILY_ID, "products");
+
+    const badge = document.getElementById("syncBadge");
+    const setBadge = (t, cls) => { badge.textContent = t; badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}`; };
+
+    async function seedIfEmpty() {
+      const snap = await getDocs(productsCol);
+      if (!snap.empty) return;
+      const now = Date.now();
+      await setDoc(familyDocRef, { categories: defaultData.categories, subCategories: defaultData.subCategories, updatedAt: now }, { merge: true });
+      const batch = writeBatch(db);
+      for (const p of defaultData.products) batch.set(doc(productsCol, p.id), { ...p, updatedAt: now });
+      await batch.commit();
+    }
+
+    window.FirebaseSync = {
+      async upsertProduct(product, baseUpdatedAt = 0) {
+        const ref = doc(productsCol, product.id);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (snap.exists() && baseUpdatedAt && (snap.data().updatedAt || 0) > baseUpdatedAt) return;
+          tx.set(ref, { ...product, subCategoryId: product.subCategoryId || null, updatedAt: Date.now() }, { merge: true });
+        });
+      },
+      async deleteProduct(id) { await deleteDoc(doc(productsCol, id)); }
+    };
+
+    (async () => {
+      try {
+        await seedIfEmpty();
+        onSnapshot(productsCol, (snap) => {
+          const map = new Map(state.products.map(p => [p.id, p]));
+          let changed = false;
+          snap.docChanges().forEach(ch => {
+            const id = ch.doc.id;
+            if (ch.type === 'removed') { if (map.delete(id)) changed = true; return; }
+            const remote = { id, ...ch.doc.data() };
+            const local = map.get(id);
+            if (!local || (!snap.metadata.hasPendingWrites && (remote.updatedAt || 0) >= (local.updatedAt || 0))) {
+              map.set(id, remote);
+              changed = true;
+            }
+          });
+          if (changed) {
+            state.products = Array.from(map.values());
+            saveLocal();
+            renderCatalogGroups();
+            renderList();
+            renderStats();
+          }
+          setBadge(snap.metadata.hasPendingWrites ? "Čuvam..." : "Uživo ✓", snap.metadata.hasPendingWrites ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800");
+        });
+      } catch {
+        setBadge("Offline", "bg-rose-100 text-rose-800");
+      }
+    })();
+  </script>
+</body>
+</html>
