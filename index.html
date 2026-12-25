@@ -1585,14 +1585,7 @@
       };
 
 
-      const getPersonColorClass = (sub) => {
-        if (!sub || sub.kind !== 'person') return 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300';
-        const n = (sub.name || '').toLowerCase();
-        if (n.includes('iskra')) return 'bg-pink-100 text-pink-800 dark:bg-pink-950/70 dark:text-pink-300';
-        if (n.includes('dunja')) return 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300';
-        if (n.includes('boba')) return 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300';
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300';
-      };
+
 
 
       function loadState() {
