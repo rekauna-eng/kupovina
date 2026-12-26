@@ -2675,7 +2675,9 @@ Export
             });
 
             if (changed) {
-              st.products = Array.from(map.values());
+              st.products = Array.from(map.values()).sort((a, b) =>
+                String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
+              );
               setState(st);
               renderAll();
             }
